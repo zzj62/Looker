@@ -106,6 +106,8 @@ mod layout;
 mod legacy_tools;
 mod localized;
 mod locked_drives;
+#[cfg(windows)]
+mod save_dialog;
 mod media;
 mod media_budget;
 mod menu_layout;

@@ -2,7 +2,7 @@
   "version": 4,
   "onboarding_done": true,
   "whats_new_auto": false,
-  "update_auto": false,
+  "update_auto": true,
   "global_search": false,
   "keep_running": false,
   "tray_icon": false,

@@ -164,8 +164,18 @@ pub(crate) const ARCH_SUFFIX: &str = if cfg!(target_arch = "aarch64") {
 
 /// Whether `name` is the release asset for `version` that ends in `suffix` (what follows
 /// `arke-<version>`: `.exe`, `-arm64-setup.exe`, `-linux-x86_64.tar.gz`, see [`asset_suffix`]).
+const LOOKER_SETUP: &str = "-x64-Setup.exe";
+
+fn asset_name(version: &str, suffix: &str) -> String {
+    if suffix == LOOKER_SETUP {
+        format!("Looker-{version}{suffix}")
+    } else {
+        format!("arke-{version}{suffix}")
+    }
+}
+
 fn is_exe_for(name: &str, version: &str, suffix: &str) -> bool {
-    name.eq_ignore_ascii_case(&format!("arke-{version}{suffix}"))
+    name.eq_ignore_ascii_case(&asset_name(version, suffix))
 }
 
 /// The end of a Linux release tarball's name; the program in it is [`TARBALL_PROGRAM`].
@@ -212,7 +222,7 @@ pub(crate) const SETUP_UNINSTALLER: &str = "unins000.exe";
 /// Whether a downloaded update is the installer rather than the exe itself.
 pub(crate) fn is_setup(path: &Path) -> bool {
     path.file_stem()
-        .is_some_and(|stem| stem.to_string_lossy().ends_with(SETUP_SUFFIX))
+        .is_some_and(|stem| stem.to_string_lossy().to_ascii_lowercase().ends_with(SETUP_SUFFIX))
 }
 
 /// [`pick`] for the architecture whose assets end in `suffix`.
@@ -298,7 +308,7 @@ pub(crate) fn check(channel: Channel) -> Result<Option<Release>, UpdateError> {
 
 /// Release asset name of the notes Arke shows about `version` (`cargo xtask publish` signs it).
 fn notes_asset(version: &str) -> String {
-    format!("arke-{version}-notes.md")
+    format!("Looker-{version}-notes.md")
 }
 
 /// `release` with the notes from the signed notes file instead of the release's text, which
@@ -391,7 +401,7 @@ fn pick_from_feed_for(
             continue;
         }
         let number = tag.strip_prefix('v').unwrap_or(tag);
-        let exe_name = format!("arke-{number}{suffix}");
+        let exe_name = asset_name(number, suffix);
         let exe_url = format!("https://github.com/{repo}/releases/download/{tag}/{exe_name}");
         let content = entry
             .split_once("<content type=\"html\">")
@@ -866,6 +876,8 @@ pub(crate) fn asset_suffix() -> String {
     if !cfg!(windows) {
         let (os, arch) = (std::env::consts::OS, std::env::consts::ARCH);
         format!("-{os}-{arch}{TARBALL_EXTENSION}")
+    } else if installed_by_setup() && cfg!(target_arch = "x86_64") {
+        LOOKER_SETUP.to_string()
     } else if installed_by_setup() {
         format!("{ARCH_SUFFIX}{SETUP_SUFFIX}.exe")
     } else {
@@ -881,7 +893,8 @@ pub(crate) fn downloaded_version(name: &str, suffix: &str) -> Option<Version> {
 
 /// [`downloaded_version`] as written in the name (`0.4.0-rc.2`).
 pub(crate) fn downloaded_number<'a>(name: &'a str, suffix: &str) -> Option<&'a str> {
-    let version = name.strip_prefix("arke-")?.strip_suffix(suffix)?;
+    let prefix = if suffix == LOOKER_SETUP { "Looker-" } else { "arke-" };
+    let version = name.strip_prefix(prefix)?.strip_suffix(suffix)?;
     // `arke-0.4.0-setup.exe` is no single exe of a version `0.4.0-setup`.
     if version.ends_with(SETUP_SUFFIX) || version.ends_with("-arm64") {
         return None;
@@ -1708,6 +1721,19 @@ mod tests {
         );
         assert_eq!(pm(r"C:\Users\me\Downloads\arke.exe", &[r"D:\Tools"]), None);
         assert_eq!(pm(r"D:\Tools-old\apps\arke.exe", &[r"D:\Tools"]), None);
+    }
+
+    #[test]
+    fn looker_release_selects_the_signed_installer() {
+        let json = r#"[{"tag_name":"v0.14.2","assets":[
+            {"name":"arke-0.14.2-setup.exe","browser_download_url":"old"},
+            {"name":"Looker-0.14.2-x64-Setup.exe","browser_download_url":"file"}
+        ]}]"#;
+        let release = pick_for(json, Channel::Stable, &v("0.14.1"), LOOKER_SETUP).unwrap();
+        assert_eq!(release.sig_url, "file.minisig");
+        assert!(is_setup(Path::new(&release.exe_name)));
+        assert_eq!(downloaded_number(&release.exe_name, LOOKER_SETUP), Some("0.14.2"));
+        assert!(pick_for(json, Channel::Stable, &v("0.14.2"), LOOKER_SETUP).is_none());
     }
 
     fn v(s: &str) -> Version {

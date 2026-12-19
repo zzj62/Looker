@@ -11,3 +11,5 @@ Looker modifications by zzj62, 2026-12-19
 Based on Arke 0.14.0. Changed the Windows interface, rendering, navigation, selection,
 previews, labels, filters, branding, icon and installer. Distributed under AGPL-3.0-only.
 Source: https://github.com/zzj62/Looker
+
+Looker 0.14.2 (2026-12-19): language selection, BitLocker navigation, browser Save As handoff and signed GitHub updates.

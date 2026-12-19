@@ -579,6 +579,7 @@ struct FakeShell {
     pub(crate) locked_drives: Mutex<Vec<PathBuf>>,
     /// The drives `unlock_drive` was asked for.
     pub(crate) unlocks_asked: Mutex<Vec<PathBuf>>,
+    pub(crate) cancel_unlock: bool,
     /// Drives that can't be read, and why (#1516).
     pub(crate) broken_drives: Mutex<Vec<(PathBuf, crate::shell::DriveFault)>>,
     /// Folders whose permissions refuse the user (#1085), and how each stands; any other is
@@ -1871,6 +1872,7 @@ impl Shell for FakeShell {
     fn unlock_drive(&self, root: &Path) -> Result<bool, ShellError> {
         assert!(!arke_core::fs::is_ui_thread());
         self.unlocks_asked.lock().push(root.to_path_buf());
+        if self.cancel_unlock { return Ok(false); }
         self.locked_drives.lock().retain(|d| d != root);
         Ok(true)
     }

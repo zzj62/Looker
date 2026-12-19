@@ -82,7 +82,7 @@ impl Explorer {
                     cx.notify();
                 }
             }
-            AppEvent::DriveLocked(path) => self.drive_is_locked(&path, cx),
+            AppEvent::DriveLocked(path, prompt) => self.drive_is_locked(&path, prompt, cx),
             AppEvent::DriveNotLocked => self.restore_after_failed_drive(cx),
             AppEvent::DriveBroken { root, fault } => self.drive_is_broken(&root, &fault, cx),
             AppEvent::LockedDrivesChanged => cx.notify(),
@@ -683,7 +683,7 @@ impl Explorer {
         let tx = self.events_tx.clone();
         spawn_thread("drive-locked", move || {
             if shell.is_drive_locked(&root) {
-                let _ = tx.send(AppEvent::DriveLocked(root));
+                let _ = tx.send(AppEvent::DriveLocked(root, restore));
             } else if let Some(fault) = shell.drive_fault(&root) {
                 // A failing drive may take many seconds to answer: here, on a thread of its own.
                 let _ = tx.send(AppEvent::DriveBroken { root, fault });
@@ -709,10 +709,16 @@ impl Explorer {
     /// which shows Windows' own dialog. A drive opened from another folder (or from a page such as
     /// This PC) lands on that page too, as File Explorer lands on its unlock prompt, instead of
     /// staying where it was.
-    fn drive_is_locked(&mut self, path: &Path, cx: &mut Context<Self>) {
+    fn drive_is_locked(&mut self, path: &Path, prompt: bool, cx: &mut Context<Self>) {
+        // Only a live navigation from a displayed folder opens Windows' prompt.
+        // Session restore, refresh and passive device discovery never prompt.
+        let interactive = prompt && self.model.is_some() && self.failed.is_none() && self.pending.is_none();
         crate::locked_drives::set(path, true);
         let action = ErrorAction::Unlock(path.to_path_buf());
         self.drive_page(path, t!("error.drive_locked").into_owned(), action, cx);
+        if interactive && matches!(&self.error_action, Some(ErrorAction::Unlock(p)) if p == path) {
+            self.unlock_drive(path.to_path_buf());
+        }
     }
 
     /// `path` is a drive Windows can't read (#1516): its page says why, with Try again and Format.

@@ -442,7 +442,7 @@ pub(crate) enum AppEvent {
     /// Refreshed disk capacity: (root, (free, total)).
     DiskSpace(Vec<(PathBuf, (u64, u64))>),
     /// The drive that failed to open is a locked BitLocker drive (#623).
-    DriveLocked(PathBuf),
+    DriveLocked(PathBuf, bool),
     /// The drive that failed to open is not locked: the folder the pane stayed on is listed again.
     DriveNotLocked,
     /// The drive that failed to open can't be read, and why (#1516).

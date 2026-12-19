@@ -2,8 +2,8 @@
 [Setup]
 AppId={{C6E608A9-B113-43DC-A74B-043712F6A66E}
 AppName=Looker
-AppVersion=0.14.1
-AppVerName=Looker 0.14.1
+AppVersion=0.14.2
+AppVerName=Looker 0.14.2
 AppPublisher=zzj62 and Arke contributors
 DefaultDirName={localappdata}\Programs\Looker
 PrivilegesRequired=lowest
@@ -16,7 +16,7 @@ UsePreviousAppDir=no
 SetupLogging=no
 Compression=lzma2/fast
 SolidCompression=yes
-OutputBaseFilename=Looker-0.14.1-x64-Setup
+OutputBaseFilename=Looker-0.14.2-x64-Setup
 UninstallDisplayIcon={app}\looker.exe
 SetupIconFile=..\crates\app\assets\brand\arke.ico
 AppPublisherURL=https://github.com/zzj62/Looker
@@ -51,7 +51,8 @@ Source: "..\target\finder-profile\release\finder-profile.exe"; DestDir: "{tmp}";
 Name: "{userprograms}\Looker"; Filename: "{app}\looker.exe"; WorkingDir: "{app}"; AppUserModelID: "zzj62.Looker"
 
 [Run]
-Filename: "{app}\looker.exe"; Parameters: "--from-setup --background"; Flags: nowait runasoriginaluser
+Filename: "{app}\looker.exe"; Parameters: "--from-setup --background"; Flags: nowait runasoriginaluser; Check: not ShowAfterUpdate
+Filename: "{app}\looker.exe"; Parameters: "--from-setup"; Flags: nowait runasoriginaluser; Check: ShowAfterUpdate
 
 [UninstallRun]
 Filename: "{app}\looker.exe"; Parameters: "--uninstall --quiet --keep-settings"; Flags: runhidden waituntilterminated skipifdoesntexist; RunOnceId: "FinderRestoreShell"
@@ -60,6 +61,23 @@ Filename: "{app}\looker.exe"; Parameters: "--uninstall --quiet --keep-settings";
 Type: files; Name: "{userappdata}\Arke\finder-installed"
 
 [Code]
+function ShowAfterUpdate: Boolean;
+var
+  I: Integer;
+begin
+  Result := False;
+  for I := 1 to ParamCount do
+  begin
+    if CompareText(ParamStr(I), '/BACKGROUND') = 0 then
+    begin
+      Result := False;
+      Exit;
+    end;
+    if CompareText(ParamStr(I), '/LAUNCH') = 0 then
+      Result := True;
+  end;
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;

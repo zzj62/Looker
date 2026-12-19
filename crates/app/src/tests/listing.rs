@@ -791,15 +791,15 @@ fn an_unformatted_drive_says_why_on_its_page(cx: &mut TestAppContext) {
 fn a_locked_drive_opened_from_a_folder_lands_on_its_page(cx: &mut TestAppContext) {
     let fs = FakeFs::new();
     fs.insert_many(r"C:\home", 1);
-    let shell = Arc::new(FakeShell::default());
+    let shell = Arc::new(FakeShell { cancel_unlock: true, ..Default::default() });
     shell.locked_drives.lock().push(PathBuf::from(r"E:\"));
-    let (view, cx) = setup(cx, Arc::clone(&fs), shell, r"C:\home");
+    let (view, cx) = setup(cx, Arc::clone(&fs), Arc::clone(&shell), r"C:\home");
     wait_until(cx, &view, "load", loaded(r"C:\home"));
     view.update(cx, |v, cx| {
         v.navigate(PathBuf::from(r"E:\"), NavKind::New, cx);
     });
     wait_until(cx, &view, "unlock offered", |v| {
-        v.failed.is_some()
+        shell.unlocks_asked.lock().len() == 1 && v.failed.is_some()
             && matches!(
                 v.error_action,
                 Some(crate::explorer::ErrorAction::Unlock(_))

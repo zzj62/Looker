@@ -82,7 +82,7 @@ fn migrate(app: &Path, profile: &Path, locale: &str) -> Result<()> {
         ] {
             settings[k] = json!(true);
         }
-        settings["update_auto"] = json!(false);
+        settings["update_auto"] = json!(true);
         let language = match locale {
             "es" | "ru" | "ja" => locale,
             "zh" => "zh_cn",
@@ -95,6 +95,15 @@ fn migrate(app: &Path, profile: &Path, locale: &str) -> Result<()> {
             .or_insert(json!(language));
         save(&dest, &settings)?;
         fs::write(installed, b"1")?;
+    }
+    // Pre-0.14.2 setup always disabled updates. Migrate once, then honor opt-out.
+    let marker = profile.join("looker-signed-updates");
+    if !marker.exists() {
+        if settings["update_auto"] != true {
+            settings["update_auto"] = json!(true);
+            save(&dest, &settings)?;
+        }
+        fs::write(marker, b"1")?;
     }
     // detect_portable also treats a data directory alone as a portable installation.
     if data.is_dir() {
@@ -151,9 +160,12 @@ fn upgrade_data_only_then_preserve_user_choice() -> Result<()> {
         read(&profile.join("folder_views.json"))?["folders"][0]["view"],
         "gallery"
     );
+    assert_eq!(s["update_auto"], true);
+    s["update_auto"] = json!(false);
     s["win_e_opens_arke"] = json!(false);
     save(&path, &s)?;
     migrate(&app, &profile, "es")?;
+    assert_eq!(read(&path)?["update_auto"], false);
     assert_eq!(read(&path)?["win_e_opens_arke"], false);
     fs::remove_dir_all(root)?;
     Ok(())

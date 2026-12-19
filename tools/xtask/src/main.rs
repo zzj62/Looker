@@ -1094,7 +1094,7 @@ fn sign(file: &Path, asset: &str, version: &str, key: &minisign::SecretKey) -> R
         key,
         data,
         Some(&trusted_comment(asset, version)),
-        Some("arke update signature"),
+        Some("Looker update signature"),
     )
     .map_err(|e| anyhow!("signing {}: {e}", file.display()))?;
     // A key that isn't the one built into Arke would publish a release no Arke can update to.
@@ -1593,6 +1593,27 @@ fn curl(args: &[&str]) -> Result<String> {
     Ok(String::from_utf8_lossy(&out.stdout).into_owned())
 }
 
+fn looker_keygen() -> Result<()> {
+    use base64::Engine as _;
+    ensure!(!std::io::IsTerminal::is_terminal(&std::io::stdout()), "Use the protected signing script");
+    let pair = minisign::KeyPair::generate_unencrypted_keypair().map_err(|e| anyhow!("{e}"))?;
+    println!("{}",pair.pk.to_base64());
+    println!("{}",base64::engine::general_purpose::STANDARD.encode(pair.sk.to_bytes()));
+    Ok(())
+}
+
+fn looker_sign() -> Result<()> {
+    let mut secret = String::new();
+    std::io::stdin().read_line(&mut secret)?;
+    let key = secret_key_from(&secret)?;
+    let v = env!("CARGO_PKG_VERSION");
+    let asset = format!("Looker-{v}-x64-Setup.exe");
+    for name in [asset, format!("Looker-{v}-notes.md")] {
+        sign(&root().join("dist").join(&name), &name, v, &key)?;
+    }
+    Ok(())
+}
+
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let rest = args.get(1..).unwrap_or_default();
@@ -1608,6 +1629,8 @@ fn main() -> ExitCode {
         Some("licenses") => cmd_licenses(),
         Some("build") => cmd_build(rest).map(|_| ()),
         Some("publish") => cmd_publish(rest),
+        Some("looker-keygen") => looker_keygen(),
+        Some("looker-sign") => looker_sign(),
         Some("sign-check") => cmd_sign_check(),
         Some("gpui-patches") => gpui_patches::run(&root(), rest),
         _ => Err(anyhow!(

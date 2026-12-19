@@ -336,7 +336,7 @@ dependencies = [
 
 [[package]]
 name = "arke-app"
-version = "0.14.1"
+version = "0.14.2"
 dependencies = [
  "accesskit",
  "arke-core",
@@ -426,7 +426,7 @@ dependencies = [
 
 [[package]]
 name = "arke-indexd"
-version = "0.14.1"
+version = "0.14.2"
 dependencies = [
  "arke-core",
  "env_logger",
@@ -9593,7 +9593,7 @@ checksum = "ec7a2a501ed189703dba8b08142f057e887dfc4b2cc4db2d343ac6376ba3e0b9"
 
 [[package]]
 name = "xtask"
-version = "0.0.0"
+version = "0.14.2"
 dependencies = [
  "anyhow",
  "arke-lang",
