@@ -20,7 +20,7 @@ Looker starts in English by default. Choose **Settings → General → Language*
 
 ### Install
 
-Download **Looker-0.14.2-x64-Setup.exe** from [Releases](https://github.com/zzj62/Looker/releases/latest). This build is unsigned. Compare its SHA-256 with the checksum in the release before running it.
+Download **Looker-0.14.3-x64-Setup.exe** from [Releases](https://github.com/zzj62/Looker/releases/latest). This build is unsigned. Compare its SHA-256 with the checksum in the release before running it.
 
 - If you have Arke or Arke Finder, uninstall it first and keep your settings. Both use the same Windows folder handler and the same profile at `%APPDATA%\Arke`. Back up that directory before switching.
 - Setup installs Looker for the current user, enables opening folders and drives, registers Win + E and starts Looker in the background at sign-in. These options can be changed in Settings. Windows still handles its desktop and system dialogs.
@@ -30,15 +30,15 @@ Download **Looker-0.14.2-x64-Setup.exe** from [Releases](https://github.com/zzj6
 
 Open a locked BitLocker drive from a folder in Looker to show the Windows unlock prompt. Only Windows handles the password. If you cancel, use **Unlock** on the drive page to retry.
 
-### Browser downloads
+### Open and Save As
 
-Leave the browser’s Windows **Save As** dialog open. Press **Win + E**, browse to a local destination in Looker and click **Save here**. Looker fills in the full path with the original filename. Review it in the browser dialog and confirm **Save** there. The dialog remains part of the browser.
+Keep the installed Looker running in the background. When a supported Windows file dialog opens, Looker comes forward automatically. Select a local file and choose **Open**, or browse to a folder, edit the filename and choose **Save**. The calling app still validates the result and handles overwrite prompts. Choose **Use Windows** for file type options or the original dialog. Disable **Use Looker for Open and Save As** in Settings to opt out.
 
-This works with one standard Windows Save As dialog at a time in Brave, Chrome, Edge, Firefox, Opera, Vivaldi or Zen. The Save button must use English, Spanish, Russian, Simplified Chinese or Japanese. Custom web pickers, elevated browsers and automatic downloads without a dialog are outside this integration.
+Looker recognizes one standard desktop dialog at a time by its controls and localized action button. The original window can appear briefly. Looker only reacts when the dialog comes to the foreground. If it stays in the background or loses focus during detection, use the Windows dialog. Custom dialogs, elevated apps, network paths, automatic downloads without prompts and portable mode are outside this integration.
 
 ### Automatic updates
 
-Looker checks [GitHub Releases](https://github.com/zzj62/Looker/releases) about once an hour. It verifies the installer with the embedded Looker public key before installation. It waits during file operations and while windows are open. Change **Update automatically** in **Settings → About and updates**. Install 0.14.2 manually once if you are upgrading from 0.14.1 or earlier.
+Looker checks [GitHub Releases](https://github.com/zzj62/Looker/releases) about once an hour. It verifies the installer with the embedded Looker public key before installation. It waits during file operations and while windows are open. Change **Update automatically** in **Settings → About and updates**. Install the latest setup manually once if you are upgrading from 0.14.1 or earlier.
 
 ### Build from source
 

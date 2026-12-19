@@ -60,6 +60,10 @@ pub(crate) fn save_tabs(
     place: Option<WindowPlace>,
     cx: &mut App,
 ) {
+    #[cfg(windows)]
+    if crate::save_dialog::picker(window, cx) {
+        return;
+    }
     change(cx, |open| {
         if let Some(saved) = open.iter_mut().find(|w| w.id == window) {
             saved.saved.session = session;
@@ -83,6 +87,10 @@ pub(crate) fn save_tabs(
 
 /// A window moved or was resized.
 pub(crate) fn save_place(window: WindowId, place: WindowPlace, cx: &mut App) {
+    #[cfg(windows)]
+    if crate::save_dialog::picker(window, cx) {
+        return;
+    }
     change(cx, |open| {
         if let Some(saved) = open.iter_mut().find(|w| w.id == window) {
             saved.saved.place = Some(place);
@@ -93,6 +101,10 @@ pub(crate) fn save_place(window: WindowId, place: WindowPlace, cx: &mut App) {
 /// A window became the active one: it is where folders from outside go
 /// ([`LastActiveWindow`]), and it comes first in the session, so a restore puts it in front again.
 pub(crate) fn activated(handle: AnyWindowHandle, cx: &mut App) {
+    #[cfg(windows)]
+    if crate::save_dialog::picker(handle.window_id(), cx) {
+        return;
+    }
     cx.set_global(LastActiveWindow(Some(handle)));
     let window = handle.window_id();
     change(cx, |open| {

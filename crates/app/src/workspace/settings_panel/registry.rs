@@ -1350,6 +1350,16 @@ pub(super) static ROWS: &[Row] = &[
     .when(|_| cfg!(windows))
     .holds(on_off!(win_e_opens_arke)),
     Row::new(
+        (P::Integration, G::WindowsShell, 25),
+        "file-picker",
+        "settings.file_picker",
+        startup::file_picker,
+    )
+    .windows()
+    .when(|_| cfg!(windows))
+    .words(&["open", "save as", "dialogs", "guardar", "abrir"])
+    .holds(on_off!(file_picker)),
+    Row::new(
         (P::Integration, G::WindowsShell, 30),
         "start-menu",
         startup::START_MENU_TITLE,

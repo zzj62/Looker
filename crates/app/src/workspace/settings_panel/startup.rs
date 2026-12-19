@@ -217,6 +217,20 @@ pub(super) fn win_e(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement 
     ))
 }
 
+pub(super) fn file_picker(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
+    unless_portable(card(
+        Icon::Folder,
+        t!("settings.file_picker"),
+        Some(t!("settings.file_picker_desc")),
+        switch("file-picker", p.s.file_picker, |st| {
+            st.file_picker = !st.file_picker;
+            if st.file_picker {
+                st.keep_running = true;
+            }
+        }),
+    ))
+}
+
 /// The Start menu shortcut; not shown for an installed copy, whose installer made one.
 pub(super) fn start_menu(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyElement {
     unless_portable(card(

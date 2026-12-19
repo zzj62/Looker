@@ -618,14 +618,10 @@ impl Workspace {
             }
         });
         // On window activation, recheck visible network folders once. No polling; watchers cover the rest.
-        #[cfg(windows)]
-        crate::save_dialog::refresh(cx);
         let activation = cx.observe_window_activation(window, |this: &mut Self, window, cx| {
             if !window.is_window_active() {
                 return;
             }
-            #[cfg(windows)]
-            crate::save_dialog::refresh(cx);
             crate::session::activated(window.window_handle(), cx);
             crate::platform::sys::sync_ui_settings(cx);
             // "Follow Windows" accent: the system color may have just changed.

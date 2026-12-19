@@ -134,6 +134,13 @@ pub(crate) fn last_window(cx: &App) -> Option<gpui::WindowHandle<Workspace>> {
     let windows: Vec<_> = cx
         .windows()
         .into_iter()
+        .filter(|w| {
+            #[cfg(windows)]
+            if crate::save_dialog::picker(w.window_id(), cx) {
+                return false;
+            }
+            true
+        })
         .filter_map(|w| w.downcast::<Workspace>())
         .collect();
     let last = cx
@@ -447,6 +454,30 @@ pub(crate) fn window_app_id() -> Option<String> {
     }
 }
 
+#[cfg(windows)]
+pub(crate) fn open_picker(cx: &mut App, services: &Services, path: PathBuf) -> bool {
+    let start = WindowStart {
+        path,
+        default: false,
+        session: None,
+        display: None,
+        bounds: Some(WindowBounds::Windowed(Bounds::centered(
+            None,
+            size(theme::scaled_px(1040.), theme::scaled_px(670.)),
+            cx,
+        ))),
+        focus: true,
+        asked: AskedFolder::Plain,
+    };
+    let Some(handle) = open_workspace_window(cx, services, start, None, Instant::now(), None)
+    else {
+        return false;
+    };
+    let _ = handle.update(cx, |_, window, _| bring_to_front(window, None));
+    cx.activate(true);
+    true
+}
+
 fn open_workspace_window(
     cx: &mut App,
     services: &Services,
@@ -494,6 +525,8 @@ fn open_workspace_window(
                 platform::sys::label_app_window(hwnd);
             }
             cx.new(|cx| {
+                #[cfg(windows)]
+                crate::save_dialog::bind(window, cx);
                 let mut workspace = Workspace::new(
                     services,
                     start.path,

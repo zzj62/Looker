@@ -812,6 +812,11 @@ impl Explorer {
     }
 
     fn open_file_sorted(&self, path: PathBuf, sort: Option<arke_core::SortSpec>, cx: &mut App) {
+        #[cfg(windows)]
+        if crate::save_dialog::choose(self.owner.map(|o| o.raw()), std::slice::from_ref(&path), cx)
+        {
+            return;
+        }
         if arke_core::archive_path::in_archive(&path) {
             self.open_packed(vec![path], cx);
             return;
@@ -877,6 +882,10 @@ impl Explorer {
     /// window. Shortcuts open one by one (one to a folder opens it in Arke). A single file
     /// takes [`Self::open_file`]'s way.
     pub(in crate::explorer) fn open_files(&self, mut paths: Vec<PathBuf>, cx: &mut App) {
+        #[cfg(windows)]
+        if crate::save_dialog::choose(self.owner.map(|o| o.raw()), &paths, cx) {
+            return;
+        }
         if paths.len() < 2 {
             if let Some(path) = paths.pop() {
                 self.open_file(path, cx);

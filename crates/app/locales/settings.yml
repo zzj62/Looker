@@ -7118,3 +7118,15 @@ settings.tabs_finder:
   it: Finder
   pl: Finder
   uk: Finder
+settings.file_picker:
+  en: Use Looker for Open and Save As
+  es: Usar Looker para Abrir y Guardar como
+  ru: Использовать Looker для открытия и сохранения
+  zh-CN: 使用 Looker 打开和另存为
+  ja: ファイルを開くときと保存するときに Looker を使う
+settings.file_picker_desc:
+  en: Choose files and destinations in Looker when apps use standard Windows dialogs.
+  es: Elige archivos y destinos en Looker cuando las aplicaciones usen los diálogos estándar de Windows.
+  ru: Выбирайте файлы и папки в Looker для стандартных окон Windows.
+  zh-CN: 当应用使用标准 Windows 对话框时，在 Looker 中选择文件和文件夹。
+  ja: アプリが Windows の標準ダイアログを使う場合、Looker でファイルや保存先を選択します。

@@ -629,6 +629,8 @@ fn app_main(mut args: Args) {
             follow_autostart_setting(&store, &services, cx);
             follow_takeover_setting(&store, &services, cx);
             follow_win_e_hook(&store, &services, cx);
+            #[cfg(windows)]
+            save_dialog::start(services.clone(), cx);
         }
         // The key that brings Arke forward from any program (#293); none is set by default.
         if bench.is_none() {

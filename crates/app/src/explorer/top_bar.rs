@@ -1149,38 +1149,6 @@ impl Explorer {
             })
             .unwrap_or_default();
         let this = cx.entity().downgrade();
-        #[cfg(windows)]
-        let save_here = crate::save_dialog::current(cx).and_then(|target| {
-            let folder = self.current_path()?.to_path_buf();
-            if editing || !folder.is_absolute() || self.pending.is_some() {
-                return None;
-            }
-            let (label, warning) = crate::save_dialog::labels();
-            let tx = self.events_tx.clone();
-            Some(div().id("browser-destination")
-                .a11y_button(label)
-                .cursor_pointer()
-                .flex_none()
-                .rounded_full()
-                .px(theme::s_12())
-                .py(theme::s_4())
-                .text_size(theme::fs_12())
-                .text_color(gpui::white())
-                .bg(theme::accent_default())
-                .child(label)
-                .on_click(move |_: &ClickEvent, _, cx| {
-                    cx.stop_propagation();
-                    let tx = tx.clone();
-                    let path = folder.clone();
-                    super::spawn_thread("save-destination", move || {
-                        if target.apply(&path).is_none() {
-                            let _ = tx.send(super::AppEvent::Notice(Err(warning.to_owned())));
-                        }
-                    });
-                }))
-        });
-        #[cfg(not(windows))]
-        let save_here: Option<AnyElement> = None;
         let row = Self::bar_space(div(), cx)
             .id("pane-row")
             .debug_selector(|| "pane-row".into())
@@ -1237,7 +1205,6 @@ impl Explorer {
                             .min_w(theme::s_16()),
                     ),
             )
-            .children(save_here)
             .when(!editing, |d| d.child(self.finder_tools(room, window, cx)))
             .when(
                 !search && (!editing || room > theme::scaled_px(420.)),
