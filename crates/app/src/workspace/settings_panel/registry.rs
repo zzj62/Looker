@@ -1358,7 +1358,7 @@ pub(super) static ROWS: &[Row] = &[
     .windows()
     .when(|_| cfg!(windows))
     .words(&["open", "save as", "dialogs", "guardar", "abrir"])
-    .holds(on_off!(file_picker)),
+    .holds(on_off!(file_picker_opt_in)),
     Row::new(
         (P::Integration, G::WindowsShell, 30),
         "start-menu",

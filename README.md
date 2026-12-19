@@ -20,7 +20,7 @@ Looker starts in English by default. Choose **Settings → General → Language*
 
 ### Install
 
-Download **Looker-0.14.3-x64-Setup.exe** from [Releases](https://github.com/zzj62/Looker/releases/latest). This build is unsigned. Compare its SHA-256 with the checksum in the release before running it.
+Download **Looker-0.14.4-x64-Setup.exe** from [Releases](https://github.com/zzj62/Looker/releases/latest). This build is unsigned. Compare its SHA-256 with the checksum in the release before running it.
 
 - If you have Arke or Arke Finder, uninstall it first and keep your settings. Both use the same Windows folder handler and the same profile at `%APPDATA%\Arke`. Back up that directory before switching.
 - Setup installs Looker for the current user, enables opening folders and drives, registers Win + E and starts Looker in the background at sign-in. These options can be changed in Settings. Windows still handles its desktop and system dialogs.
@@ -32,7 +32,7 @@ Open a locked BitLocker drive from a folder in Looker to show the Windows unlock
 
 ### Open and Save As
 
-Keep the installed Looker running in the background. When a supported Windows file dialog opens, Looker comes forward automatically. Select a local file and choose **Open**, or browse to a folder, edit the filename and choose **Save**. The calling app still validates the result and handles overwrite prompts. Choose **Use Windows** for file type options or the original dialog. Disable **Use Looker for Open and Save As** in Settings to opt out.
+Windows handles **Open** and **Save As** by default, including on upgrade from 0.14.3. To opt in, enable **Use Looker for Open and Save As** in **Settings → Integration** and keep Looker running in the background. When a supported Windows file dialog opens, Looker comes forward automatically. Select a local file and choose **Open**, or browse to a folder, edit the filename and choose **Save**. The calling app still validates the result and handles overwrite prompts. Choose **Use Windows** for file type options or the original dialog.
 
 Looker recognizes one standard desktop dialog at a time by its controls and localized action button. The original window can appear briefly. Looker only reacts when the dialog comes to the foreground. If it stays in the background or loses focus during detection, use the Windows dialog. Custom dialogs, elevated apps, network paths, automatic downloads without prompts and portable mode are outside this integration.
 

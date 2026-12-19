@@ -69,6 +69,8 @@ macro_rules! settings {
     ) => {
         /// The settings in `keys`: the defaults, with what the file holds on top.
         fn from_keys(mut keys: Map<String, Value>) -> serde_json::Result<Settings> {
+            // 0.14.3 saved true by default, so it cannot establish consent.
+            keys.remove("file_picker");
             let mut settings = Settings::default();
             let Settings {
                 version,
@@ -106,7 +108,7 @@ settings! {
         layout_tip_seen font background_image background_opacity ui_scale sidebar_width
         sidebar_split show_hidden show_extensions show_thumbnails network_thumbnails
         sort_descending default_icon_size remember_folder_views keep_running open_folders_in_arke
-        win_e_opens_arke file_picker single_window swipe_nav fast_recycle fast_copy confirm_recycle
+        win_e_opens_arke file_picker_opt_in single_window swipe_nav fast_recycle fast_copy confirm_recycle
         warn_extension_change queue_same_drive verify_copies external_copy double_click_up
         folder_sizes hide_dotfiles show_protected single_click point_to_select show_checkboxes
         status_chip group_rows group_folders_own details_tree finder_labels finder_queries full_dates show_modified show_created column_widths
@@ -129,4 +131,25 @@ settings! {
     keys:
         sidebar_order pane_bar_order pane_bar_hidden nav_hidden nav_sidebar_top nav_pane_bar
         home_hidden;
+}
+
+#[test]
+fn file_picker_requires_explicit_opt_in() {
+    assert!(!Settings::default().file_picker_opt_in);
+    for legacy in [
+        r#"{}"#,
+        r#"{"file_picker":true}"#,
+        r#"{"file_picker":false}"#,
+    ] {
+        let mut settings: Settings = serde_json::from_str(legacy).unwrap();
+        assert!(!settings.file_picker_opt_in);
+        settings.file_picker_opt_in = true;
+        let saved = serde_json::to_value(settings).unwrap();
+        assert!(saved.get("file_picker").is_none());
+        assert!(
+            serde_json::from_value::<Settings>(saved)
+                .unwrap()
+                .file_picker_opt_in
+        );
+    }
 }

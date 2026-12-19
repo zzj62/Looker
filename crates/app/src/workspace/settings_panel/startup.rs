@@ -222,9 +222,9 @@ pub(super) fn file_picker(p: &Page<'_>, _: &mut Context<SettingsPanel>) -> AnyEl
         Icon::Folder,
         t!("settings.file_picker"),
         Some(t!("settings.file_picker_desc")),
-        switch("file-picker", p.s.file_picker, |st| {
-            st.file_picker = !st.file_picker;
-            if st.file_picker {
+        switch("file-picker", p.s.file_picker_opt_in, |st| {
+            st.file_picker_opt_in = !st.file_picker_opt_in;
+            if st.file_picker_opt_in {
                 st.keep_running = true;
             }
         }),

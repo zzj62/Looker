@@ -2,8 +2,8 @@
 [Setup]
 AppId={{C6E608A9-B113-43DC-A74B-043712F6A66E}
 AppName=Looker
-AppVersion=0.14.3
-AppVerName=Looker 0.14.3
+AppVersion=0.14.4
+AppVerName=Looker 0.14.4
 AppPublisher=zzj62 and Arke contributors
 DefaultDirName={localappdata}\Programs\Looker
 PrivilegesRequired=lowest
@@ -16,7 +16,7 @@ UsePreviousAppDir=no
 SetupLogging=no
 Compression=lzma2/fast
 SolidCompression=yes
-OutputBaseFilename=Looker-0.14.3-x64-Setup
+OutputBaseFilename=Looker-0.14.4-x64-Setup
 UninstallDisplayIcon={app}\looker.exe
 SetupIconFile=..\crates\app\assets\brand\arke.ico
 AppPublisherURL=https://github.com/zzj62/Looker

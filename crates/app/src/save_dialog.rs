@@ -438,7 +438,7 @@ fn inspect(address: usize) -> Option<Request> {
 fn enabled(cx: &mut App) -> bool {
     let entity = crate::settings::SettingsStore::global(cx);
     let store = entity.read(cx);
-    store.loaded && store.settings.file_picker
+    store.loaded && store.settings.file_picker_opt_in
 }
 pub(crate) fn start(services: Services, cx: &mut App) {
     if crate::paths::is_portable() || cfg!(test) {
