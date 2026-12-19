@@ -1,0 +1,13 @@
+Arke
+Copyright (C) 2026 Koimsurai
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU Affero General Public License, version 3 only, as published by the Free Software Foundation.
+See LICENSE for the full text.
+
+If you distribute a modified version, keep this notice and state that you changed it, as section 5
+of the license requires.
+Looker modifications by zzj62, 2026-12-19
+Based on Arke 0.14.0. Changed the Windows interface, rendering, navigation, selection,
+previews, labels, filters, branding, icon and installer. Distributed under AGPL-3.0-only.
+Source: https://github.com/zzj62/Looker

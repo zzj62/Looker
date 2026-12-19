@@ -1,0 +1,6 @@
+Looker opens folders and drives, handles Win+E, and starts in the background when you sign in. You can change these options in Settings. Uninstalling restores the previous folder associations.
+
+If you use Arke or Arke Finder, uninstall it first and keep your settings. Looker uses the same profile in %APPDATA%\Arke and shares its Windows integration.
+
+Looker is a modified version of Arke distributed under AGPL-3.0-only.
+Source and changes: https://github.com/zzj62/Looker

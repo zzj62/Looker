@@ -1,0 +1,38 @@
+Arke Finder: Keep refractive toolbar surfaces intact and paint the foreground stroke separately.
+
+diff --git a/src/scene.rs b/src/scene.rs
+index ee8b9c8f985f1a297c4280da742533252d4564c9..3f15a3956c41d8db749f1441d205f206d63e03e8 100644
+--- a/src/scene.rs
++++ b/src/scene.rs
+@@ -930,6 +930,8 @@ pub enum BorderStyle {
+     Solid = 0,
+     /// A dashed border.
+     Dashed = 1,
++    /// Solid stroke with a refractive toolbar fill on the Direct3D renderer.
++    Glass = 2,
+ }
+ 
+ /// A data type representing a 2 dimensional transformation that can be applied to an element.
+diff --git a/src/window.rs b/src/window.rs
+index 5b702ebac4f09442314d592c7b0d0cf046b525fe..01b6b7e92639085f3b0cdc582b249a9f5e08fe3e 100644
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -5259,8 +5259,17 @@ impl Window {
+         self.insert_quad(quad);
+     }
+ 
+-    fn insert_quad(&mut self, quad: Quad) {
++    fn insert_quad(&mut self, mut quad: Quad) {
+         let has_background = !quad.background.is_transparent();
++        // Keep the entire optical surface in one primitive. The separate stroke
++        // is painted after the controls and must never sample their backdrop.
++        if quad.border_style == BorderStyle::Glass {
++            if has_background {
++                self.next_frame.scene.insert_primitive(quad);
++                return;
++            }
++            quad.border_style = BorderStyle::Solid;
++        }
+         let has_border =
+             quad.border_widths != Edges::default() && !quad.border_color.is_transparent();
+         if !has_background && !has_border {

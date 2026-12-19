@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+<linearGradient id="back" x2="0" y2="1"><stop stop-color="#48d7ff"/><stop offset="1" stop-color="#0053ca"/></linearGradient>
+<linearGradient id="face" x2=".15" y2="1"><stop stop-color="#8cecff"/><stop offset=".43" stop-color="#39baff"/><stop offset="1" stop-color="#1472eb"/></linearGradient>
+<linearGradient id="iris" x2=".2" y2="1"><stop stop-color="#073775"/><stop offset="1" stop-color="#008edb"/></linearGradient>
+</defs>
+<path fill="url(#back)" d="M22 117Q22 61 78 61H180Q201 61 218 79L247 107H435Q490 107 490 163V389Q490 451 428 451H84Q22 451 22 389Z"/>
+<rect fill="#dbf9ff" x="46" y="130" width="420" height="150" rx="35"/>
+<path fill="url(#face)" stroke="#0c72c5" stroke-width="3" d="M16 211Q14 156 70 156H442Q498 156 496 211L484 405Q481 456 423 456H89Q31 456 28 405Z"/>
+<path d="M20 207Q20 160 71 160H441Q489 160 492 207" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="6"/>
+<path fill="#0861c0" opacity=".45" d="M89 315Q256 111 423 315Q256 519 89 315Z"/>
+<path fill="#fff" d="M89 305Q256 101 423 305Q256 509 89 305Z"/>
+<circle cx="256" cy="305" r="77" fill="url(#iris)"/>
+<circle cx="256" cy="305" r="45" fill="#051d4c"/>
+<circle cx="231" cy="277" r="18" fill="#fff"/>
+</svg>

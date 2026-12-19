@@ -1,0 +1,6 @@
+/target
+*.pdb
+/dist
+/dist-fast
+/tools/finder/__pycache__/
+/.impeccable/review/

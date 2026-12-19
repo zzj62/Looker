@@ -1,0 +1,343 @@
+Arke Finder: Refract toolbar backgrounds on the GPU and keep Windows 10 acrylic inside the client area.
+
+diff --git a/src/directx_renderer.rs b/src/directx_renderer.rs
+index 59b038517004d9e1a22fdfc72ee49cd933b9502f..3edb6e22af73d5d8f648a5388e509fb0c888c9a9 100644
+--- a/src/directx_renderer.rs
++++ b/src/directx_renderer.rs
+@@ -88,6 +88,8 @@ struct DirectXResources {
+     depth_stencil_texture: Option<ID3D11Texture2D>,
+     depth_stencil_view: Option<ID3D11DepthStencilView>,
+ 
++    // Reused for the toolbar only, never mapped to CPU memory.
++    glass_strip: Option<(u32, ID3D11Texture2D, ID3D11ShaderResourceView)>,
+     // Cached viewport
+     viewport: D3D11_VIEWPORT,
+ }
+@@ -553,6 +555,7 @@ impl DirectXRenderer {
+         // Arke: rings this frame doesn't draw are let go after it (nothing to do without any).
+         self.shared_textures.begin_frame();
+ 
++        let mut glass_pending = scene.quads.iter().position(|q| q.border_style == BorderStyle::Glass);
+         let mut quad_cursor: u32 = 0;
+         let mut path_tile_cursor = 0;
+         for batch in scene.batches() {
+@@ -573,7 +576,18 @@ impl DirectXRenderer {
+                 PrimitiveBatch::Shadows(range) => self.draw_shadows(range.start, range.len()),
+                 PrimitiveBatch::Quads(range) => {
+                     quad_cursor += range.len() as u32;
+-                    self.draw_quads(range.start, range.len())
++                    if let Some(first) = glass_pending.filter(|i| range.contains(i)) {
++                        glass_pending = None;
++                        self.draw_quads(range.start, first - range.start)?;
++                        let bottom = scene.quads[first..].iter()
++                            .filter(|q| q.border_style == BorderStyle::Glass)
++                            .map(|q| q.bounds.bottom().0.ceil() as u32).max().unwrap_or(0);
++                        // If texture allocation fails the shader uses the normal translucent fill.
++                        self.capture_glass(bottom.saturating_add(4)).log_err();
++                        self.draw_quads(first, range.end - first)
++                    } else {
++                        self.draw_quads(range.start, range.len())
++                    }
+                 }
+                 PrimitiveBatch::Paths(range) => {
+                     let tiles_start = path_tile_cursor;
+@@ -921,6 +935,41 @@ impl DirectXRenderer {
+         )
+     }
+ 
++    fn capture_glass(&mut self, bottom: u32) -> Result<()> {
++        let devices = self.devices.as_ref().context("missing device")?;
++        let ctx = &devices.device_context;
++        let resources = self.resources.as_mut().context("missing frame")?;
++        let frame = resources.render_target.as_ref().context("missing target")?;
++        let height = bottom.min(self.height);
++        // SAFETY: all resources belong to this window's device. The box is inside both
++        // textures, with identical formats. Unbind last frame's SRV before writing.
++        unsafe {
++            ctx.PSSetShaderResources(4, Some(&[None]));
++            if resources.glass_strip.as_ref().is_none_or(|(h, _, _)| *h < height) {
++                let desc = D3D11_TEXTURE2D_DESC {
++                    Width: self.width, Height: height, MipLevels: 1, ArraySize: 1,
++                    Format: RENDER_TARGET_FORMAT,
++                    SampleDesc: DXGI_SAMPLE_DESC { Count: 1, Quality: 0 },
++                    Usage: D3D11_USAGE_DEFAULT,
++                    BindFlags: D3D11_BIND_SHADER_RESOURCE.0 as u32,
++                    ..Default::default()
++                };
++                let mut tex = None;
++                devices.device.CreateTexture2D(&desc, None, Some(&mut tex))?;
++                let tex = tex.context("missing glass strip")?;
++                let mut srv = None;
++                devices.device.CreateShaderResourceView(&tex, None, Some(&mut srv))?;
++                resources.glass_strip = Some((height, tex, srv.context("missing strip view")?));
++            }
++            if let Some((_, tex, srv)) = &resources.glass_strip {
++                let region = D3D11_BOX { left: 0, top: 0, front: 0, right: self.width, bottom: height, back: 1 };
++                ctx.CopySubresourceRegion(tex, 0, 0, 0, 0, frame, 0, Some(&region));
++                ctx.PSSetShaderResources(4, Some(&[Some(srv.clone())]));
++            }
++        }
++        Ok(())
++    }
++
+     fn draw_quads(&mut self, start: usize, len: usize) -> Result<()> {
+         if len == 0 {
+             return Ok(());
+@@ -1198,6 +1247,7 @@ impl DirectXResources {
+ 
+         Ok(Self {
+             swap_chain,
++            glass_strip: None,
+             render_target: Some(render_target),
+             render_target_view,
+             // Arke: made by the first frame that needs it (`DirectXRenderer::ensure_depth_buffer`).
+@@ -1216,6 +1266,7 @@ impl DirectXResources {
+     ) -> Result<()> {
+         let (render_target, render_target_view, viewport) =
+             create_resources(devices, &self.swap_chain, width, height)?;
++        self.glass_strip = None;
+         self.render_target = Some(render_target);
+         self.render_target_view = render_target_view;
+         // Arke: made again at the new size by the next frame that needs it.
+diff --git a/src/events.rs b/src/events.rs
+index 4672c04a5eb74882a6b9e4f9d4c250cb9c81be98..24fb7822603a498870da66b6da3655aeb2b2e1a5 100644
+--- a/src/events.rs
++++ b/src/events.rs
+@@ -1429,6 +1429,32 @@ impl WindowsWindowInner {
+             // We need to calculate the frame thickness ourselves and do the hit test manually.
+             let frame_y = get_frame_thicknessx(dpi);
+             let frame_x = get_frame_thicknessy(dpi);
++            // The rounded client region excludes the native transparent resize
++            // bands on Windows 10. Keep a thin hit target just inside that region.
++            if self.is_resizable && !self.state.is_maximized() {
++                let edge = (4 * dpi as i32 / 96).max(3);
++                let mut client = Default::default();
++                if unsafe { GetClientRect(handle, &mut client) }.is_ok() {
++                    let x = cursor_point.x;
++                    let y = cursor_point.y;
++                    let right = client.right - x;
++                    let bottom = client.bottom - y;
++                    if (x < edge || right <= edge || y <= frame_y || bottom <= edge)
++                        && unsafe { GetWindowRgnBox(handle, &mut client) } == COMPLEXREGION {
++                        let corner = edge * 3;
++                        return Some(match (x < corner, right <= corner, y < corner, bottom <= corner) {
++                            (true, _, true, _) => HTTOPLEFT,
++                            (_, true, true, _) => HTTOPRIGHT,
++                            (true, _, _, true) => HTBOTTOMLEFT,
++                            (_, true, _, true) => HTBOTTOMRIGHT,
++                            _ if y <= frame_y => HTTOP,
++                            _ if bottom <= edge => HTBOTTOM,
++                            _ if x < edge => HTLEFT,
++                            _ => HTRIGHT,
++                        } as isize);
++                    }
++                }
++            }
+             if self.is_resizable
+                 && !self.state.is_maximized()
+                 && 0 <= cursor_point.y
+diff --git a/src/shaders.hlsl b/src/shaders.hlsl
+index bf37e1ade3762b4047b02c4a403938e36fc2d12e..adb01c2542290d0dfc9c6b3a25045ec1e3feeea9 100644
+--- a/src/shaders.hlsl
++++ b/src/shaders.hlsl
+@@ -15,6 +15,7 @@ cbuffer BatchParams: register(b1) {
+     uint3 batch_pad;
+ };
+ 
++Texture2D<float4> t_glass: register(t4);
+ Texture2D<float4> t_sprite: register(t0);
+ SamplerState s_sprite: register(s0);
+ 
+@@ -550,7 +551,7 @@ QuadFragmentInput quad_vertex(uint vertex_id: SV_VertexID, uint instance_id: SV_
+     output.position = device_position;
+     output.position.z = quad_depth(quad_id);
+     output.border_color = border_color;
+-    bool simple = !is_shaped(quad) && quad.background.tag == 0u;
++    bool simple = !is_shaped(quad) && quad.background.tag == 0u && quad.border_style != 2u;
+     output.quad_id = quad_id | (simple ? SIMPLE_PRIMITIVE_FLAG : 0u);
+     output.background = prepare_background(quad.background);
+     return output;
+@@ -571,6 +572,39 @@ float4 quad_fragment(QuadFragmentInput input): SV_Target {
+     float2 the_point = input.position.xy - quad.bounds.origin;
+     float2 center_to_point = the_point - half_size;
+ 
++    // A convex capsule. The inward sample displacement follows the normal of
++    // the nearest point on its medial segment and rolls off toward the centre.
++    [branch] if (quad.border_style == 2u) {
++        uint tw, th;
++        t_glass.GetDimensions(tw, th);
++        if (tw >= 5 && th >= 5) {
++            // The flat toolbar diffuses rows behind its title. Capsules use
++            // the same pre-toolbar snapshot, not an already tinted copy.
++            if (unrounded) {
++                int2 p = int2(clamp(input.position.xy, float2(2,2), float2(tw,th)-3.0));
++                float3 soft = 0.0;
++                [unroll] for (int j = -2; j <= 2; j += 2) {
++                    [unroll] for (int i = -2; i <= 2; i += 2)
++                        soft += t_glass.Load(int3(p + int2(i,j), 0)).rgb;
++                }
++                float fade = 1.0 - smoothstep(0.0, 0.9, the_point.y / size.y);
++                return float4(lerp(soft / 9.0, background.rgb, lerp(background.a, 0.98, fade)), 1.0);
++            }
++            float radius = min(half_size.x, half_size.y);
++            float2 axis = max(half_size - radius, 0.0);
++            float2 radial = center_to_point - clamp(center_to_point, -axis, axis);
++            float r = saturate(length(radial) / max(radius, 1.0));
++            float2 source = input.position.xy - radial * (0.32 * r*r*r);
++            int2 at = int2(clamp(source, float2(2,2), float2(tw,th)-3.0));
++            float3 refracted = t_glass.Load(int3(at,0)).rgb * 0.28;
++            refracted += (t_glass.Load(int3(at+int2(-2,0),0)).rgb +
++                          t_glass.Load(int3(at+int2( 2,0),0)).rgb +
++                          t_glass.Load(int3(at+int2(0,-2),0)).rgb +
++                          t_glass.Load(int3(at+int2(0, 2),0)).rgb) * 0.18;
++            background = float4(lerp(refracted, background.rgb, 0.52 + 0.48 * background.a), 1.0);
++        }
++    }
++
+     // Signed distance field threshold for inclusion of pixels. 0.5 is the
+     // minimum distance between the center of the pixel and the edge.
+     const float antialias_threshold = 0.5;
+diff --git a/src/window.rs b/src/window.rs
+index 01b3922157bb40ed6c6e7f50e90a6bacf0ca894c..8371b851937189f2211604aa6d8f18edee6bf2ca 100644
+--- a/src/window.rs
++++ b/src/window.rs
+@@ -1157,6 +1157,7 @@ impl PlatformWindow for WindowsWindow {
+         self.state.background_appearance.set(background_appearance);
+         let hwnd = self.0.hwnd;
+ 
++        let separate_blur = sync_blur_layer(hwnd, background_appearance == WindowBackgroundAppearance::Blurred);
+         // using Dwm APIs for Mica and MicaAlt backdrops.
+         // others follow the set_window_composition_attribute approach
+         match background_appearance {
+@@ -1167,7 +1168,11 @@ impl PlatformWindow for WindowsWindow {
+                 set_window_composition_attribute(hwnd, None, 2);
+             }
+             WindowBackgroundAppearance::Blurred => {
+-                set_window_composition_attribute(hwnd, Some((0, 0, 0, 0)), 4);
++                if separate_blur {
++                    set_window_composition_attribute(hwnd, None, 0);
++                } else {
++                    set_window_composition_attribute(hwnd, Some((0, 0, 0, 0)), 4);
++                }
+             }
+             WindowBackgroundAppearance::MicaBackdrop => {
+                 // DWMSBT_MAINWINDOW => MicaBase
+@@ -2387,6 +2392,118 @@ fn dwm_set_window_composition_attribute(hwnd: HWND, backdrop_type: u32) {
+     }
+ }
+ 
++// Keep a single DWM blur surface. Multiple adjacent accent windows can
++// sample one another's previous presentation on Windows 10.
++const BLUR_WATCH: usize = 0x41524b45;
++const BLUR_WIDTH: u32 = WM_APP + 0x421;
++
++struct LiveBlur {
++    pane: HWND,
++    width: i32,
++    watching: bool,
++}
++
++impl LiveBlur {
++    fn detach(hwnd: HWND, data: usize) {
++        // SAFETY: exactly one allocation is owned by the subclass. Unlink it
++        // before destroying the helper (which may dispatch messages).
++        unsafe {
++            if !RemoveWindowSubclass(hwnd, Some(blur_follow), BLUR_WATCH).as_bool() { return; }
++            let state = Box::from_raw(data as *mut LiveBlur);
++            if state.watching { let _ = KillTimer(Some(hwnd), BLUR_WATCH); }
++            let _ = DestroyWindow(state.pane);
++        }
++    }
++
++    fn sync(hwnd: HWND, data: usize, force: bool) {
++        let ptr = data as *mut LiveBlur;
++        // SAFETY: the subclass owns the helper on the GUI thread. Do not
++        // hold a borrow across calls that could dispatch a window message.
++        unsafe {
++            let pane = (*ptr).pane;
++            let width = (*ptr).width;
++            let visible = width > 0 && IsWindowVisible(hwnd).as_bool() && !IsIconic(hwnd).as_bool();
++            if (*ptr).watching != visible {
++                (*ptr).watching = visible;
++                if visible {
++                    // External z-order changes don't always notify the host.
++                    // This is a watchdog, not the frame rate of the backdrop.
++                    let _ = SetTimer(Some(hwnd), BLUR_WATCH, 100, None);
++                } else {
++                    let _ = KillTimer(Some(hwnd), BLUR_WATCH);
++                }
++            }
++            if !visible {
++                let _ = ShowWindow(pane, SW_HIDE);
++                return;
++            }
++            if !force && GetWindow(hwnd, GW_HWNDNEXT).ok() == Some(pane)
++                && IsWindowVisible(pane).as_bool() { return; }
++            let mut r = RECT::default();
++            let mut pt = POINT::default();
++            if GetClientRect(hwnd, &mut r).is_err() || !ClientToScreen(hwnd, &mut pt).as_bool() { return; }
++            let cap = if IsZoomed(hwnd).as_bool() { 0 } else { (15 * GetDpiForWindow(hwnd) as i32 + 48) / 96 };
++            if r.bottom > 2 * cap && r.right > 0 {
++                let _ = SetWindowPos(pane, Some(hwnd), pt.x, pt.y + cap, width.min(r.right), r.bottom - 2*cap,
++                    SWP_NOACTIVATE | SWP_SHOWWINDOW | SWP_NOOWNERZORDER | SWP_NOSENDCHANGING);
++            }
++        }
++    }
++}
++
++fn sync_blur_layer(hwnd: HWND, enable: bool) -> bool {
++    // All HWNDs and subclass operations live on the owning UI thread.
++    unsafe {
++        let mut data = 0usize;
++        if GetWindowSubclass(hwnd, Some(blur_follow), BLUR_WATCH, Some(&mut data)).as_bool() {
++            if !enable { LiveBlur::detach(hwnd, data); }
++            return enable;
++        }
++        if !enable { return false; }
++        let Ok(pane) = CreateWindowExW(
++            WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW | WS_EX_NOREDIRECTIONBITMAP | WS_EX_TRANSPARENT,
++            windows::core::w!("STATIC"), PCWSTR::null(), WS_POPUP,
++            0, 0, 1, 1, None, None, None, None,
++        ) else { return false; };
++        // ACCENT_ENABLE_BLURBEHIND can retain the previous desktop frame
++        // when another blurred window lies below this one on Windows 10.
++        // Request acrylic directly. Nonzero alpha keeps its native blur
++        // active while the sidebar still supplies the visible theme tint.
++        set_window_composition_attribute(pane, Some((0, 0, 0, 1)), 4);
++        let state = Box::into_raw(Box::new(LiveBlur { pane, width: 192, watching: false }));
++        if !SetWindowSubclass(hwnd, Some(blur_follow), BLUR_WATCH, state as usize).as_bool() {
++            drop(Box::from_raw(state));
++            let _ = DestroyWindow(pane);
++            return false;
++        }
++        LiveBlur::sync(hwnd, state as usize, true);
++        true
++    }
++}
++
++unsafe extern "system" fn blur_follow(hwnd: HWND, msg: u32, wp: WPARAM, lp: LPARAM, _: usize, data: usize) -> LRESULT {
++    // SAFETY: data is installed for this HWND by sync_blur_layer.
++    unsafe {
++        match msg {
++            WM_NCDESTROY => LiveBlur::detach(hwnd, data),
++            BLUR_WIDTH => {
++                (*(data as *mut LiveBlur)).width = wp.0.min(i32::MAX as usize) as i32;
++                LiveBlur::sync(hwnd, data, true);
++                return LRESULT(0);
++            }
++            WM_TIMER if wp.0 == BLUR_WATCH => {
++                LiveBlur::sync(hwnd, data, false);
++                return LRESULT(0);
++            }
++            WM_WINDOWPOSCHANGED | WM_ACTIVATE | WM_DISPLAYCHANGE | WM_DWMCOMPOSITIONCHANGED => {
++                LiveBlur::sync(hwnd, data, true);
++            }
++            _ => {}
++        }
++        DefSubclassProc(hwnd, msg, wp, lp)
++    }
++}
++
+ fn set_window_composition_attribute(hwnd: HWND, color: Option<Color>, state: u32) {
+     let mut version = unsafe { std::mem::zeroed() };
+     let status = unsafe { windows::Wdk::System::SystemServices::RtlGetVersion(&mut version) };

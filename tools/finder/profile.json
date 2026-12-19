@@ -1,0 +1,22 @@
+{
+  "version": 4,
+  "onboarding_done": true,
+  "whats_new_auto": false,
+  "update_auto": false,
+  "global_search": false,
+  "keep_running": false,
+  "tray_icon": false,
+  "home_recent_files": false,
+  "theme": "system",
+  "tab_layout": "finder",
+  "details_tree": true,
+  "remember_folder_views": true,
+  "default_view": "details",
+  "material": "mica",
+  "backdrop": "acrylic",
+  "start_location": "home",
+  "new_tab": "current_folder",
+  "start_menu_offered": true,
+  "layout_tip_seen": true,
+  "ui_scale": 100
+}
