@@ -884,20 +884,26 @@ impl FolderOrder {
     }
 }
 
-/// UI language: the system's, or one of the languages of `arke_lang`. In settings.json it is
-/// `system` or the language's [`arke_lang::Lang::setting`] (`zh_tw`, `pt_br`, `ja`).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub(crate) enum Language {
-    #[default]
-    System,
-    Is(&'static arke_lang::Lang),
+/// User-facing languages in menu order. Legacy automatic profiles start in English.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct Language(pub(crate) &'static arke_lang::Lang);
+
+impl Default for Language {
+    fn default() -> Self {
+        Self::options().next().expect("English is bundled")
+    }
 }
 
 impl Language {
-    /// The language whose locale code is `code`.
+    pub(crate) fn options() -> impl Iterator<Item = Self> {
+        ["en", "es", "ru", "zh-CN", "ja"]
+            .into_iter()
+            .map(|code| Self(arke_lang::find(code).expect("bundled Looker language")))
+    }
+
     #[cfg(test)]
     pub(crate) fn of(code: &str) -> Option<Self> {
-        arke_lang::find(code).map(Self::Is)
+        Self::options().find(|lang| lang.0.code == code)
     }
 
     /// Locale for this option. `ARKE_LANG` always wins (tests, debugging).
@@ -905,19 +911,13 @@ impl Language {
         if std::env::var_os("ARKE_LANG").is_some() {
             return crate::platform::sys::ui_locale();
         }
-        match self {
-            Self::System => crate::platform::sys::ui_locale(),
-            Self::Is(lang) => lang.code.into(),
-        }
+        self.0.code.into()
     }
 }
 
 impl Serialize for Language {
     fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        match self {
-            Self::System => serializer.serialize_str("system"),
-            Self::Is(lang) => serializer.serialize_str(&lang.setting()),
-        }
+        serializer.serialize_str(&self.0.setting())
     }
 }
 
@@ -925,10 +925,10 @@ impl<'de> Deserialize<'de> for Language {
     fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let name = String::deserialize(deserializer)?;
         if name == "system" {
-            return Ok(Self::System);
+            return Ok(Self::default());
         }
         arke_lang::from_setting(&name)
-            .map(Self::Is)
+            .map(|lang| Self::options().find(|option| option.0 == lang).unwrap_or_default())
             .ok_or_else(|| serde::de::Error::custom(format!("unknown language `{name}`")))
     }
 }
@@ -2879,31 +2879,15 @@ mod tests {
     #[test]
     fn the_language_setting_keeps_its_names() {
         let json = |language: Language| serde_json::to_value(language).unwrap();
-        assert_eq!(json(Language::System), "system");
-        for (code, name) in [
-            ("zh-TW", "zh_tw"),
-            ("zh-CN", "zh_cn"),
-            ("en", "en"),
-            ("ja", "ja"),
-            ("de", "de"),
-            ("es", "es"),
-            ("pt-BR", "pt_br"),
-            ("ru", "ru"),
-            ("fr", "fr"),
-            ("ko", "ko"),
-            ("th", "th"),
-        ] {
-            let language = Language::of(code).unwrap();
-            assert_eq!(json(language), name, "{code}");
-            assert_eq!(
-                serde_json::from_value::<Language>(json(language)).unwrap(),
-                language
-            );
+        assert_eq!(json(Language::default()), "en");
+        for legacy in ["system", "fr"] {
+            assert_eq!(serde_json::from_str::<Language>(&format!("{legacy:?}")).unwrap(), Language::default());
         }
-        for lang in arke_lang::LANGS {
-            let language = Language::Is(lang);
-            let back = serde_json::from_value::<Language>(json(language)).unwrap();
-            assert_eq!(back, language, "{}", lang.code);
+        let codes: Vec<_> = Language::options().map(|l| l.0.code).collect();
+        assert_eq!(codes, ["en", "es", "ru", "zh-CN", "ja"]);
+        for name in ["en", "es", "ru", "zh_cn", "ja"] {
+            let language = serde_json::from_value::<Language>(serde_json::json!(name)).unwrap();
+            assert_eq!(json(language), name);
         }
         assert!(serde_json::from_value::<Language>(serde_json::json!("klingon")).is_err());
     }

@@ -1,0 +1,6 @@
+﻿Looker abre carpetas y unidades, gestiona Win+E y se inicia en segundo plano al iniciar sesión. Puedes cambiarlo en Ajustes. La desinstalación restaura las asociaciones anteriores.
+
+Si usas Arke o Arke Finder, desinstálalo primero y conserva tus ajustes. Looker comparte su integración con Windows y el perfil de %APPDATA%\Arke.
+
+Looker · Arke · AGPL-3.0-only
+https://github.com/zzj62/Looker

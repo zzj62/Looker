@@ -2,8 +2,8 @@
 [Setup]
 AppId={{C6E608A9-B113-43DC-A74B-043712F6A66E}
 AppName=Looker
-AppVersion=0.14.0
-AppVerName=Looker 0.14.0
+AppVersion=0.14.1
+AppVerName=Looker 0.14.1
 AppPublisher=zzj62 and Arke contributors
 DefaultDirName={localappdata}\Programs\Looker
 PrivilegesRequired=lowest
@@ -16,7 +16,7 @@ UsePreviousAppDir=no
 SetupLogging=no
 Compression=lzma2/fast
 SolidCompression=yes
-OutputBaseFilename=Looker-0.14.0-x64-Setup
+OutputBaseFilename=Looker-0.14.1-x64-Setup
 UninstallDisplayIcon={app}\looker.exe
 SetupIconFile=..\crates\app\assets\brand\arke.ico
 AppPublisherURL=https://github.com/zzj62/Looker
@@ -26,9 +26,17 @@ RestartApplications=no
 CloseApplications=yes
 CloseApplicationsFilter=looker.exe,arke-indexd.exe
 
+LanguageDetectionMethod=none
+ShowLanguageDialog=yes
+UsePreviousLanguage=no
+
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
-Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "es"; MessagesFile: "compiler:Languages\Spanish.isl"; InfoBeforeFile: "integration-es.txt"
+
+Name: "ru"; MessagesFile: "compiler:Languages\Russian.isl"; InfoBeforeFile: "integration-ru.txt"
+Name: "zh"; MessagesFile: "compiler:Languages\ChineseSimplified.isl"; InfoBeforeFile: "integration-zh.txt"
+Name: "ja"; MessagesFile: "compiler:Languages\Japanese.isl"; InfoBeforeFile: "integration-ja.txt"
 
 [Files]
 Source: "..\target\looker-package\looker.exe"; DestDir: "{app}"; Flags: ignoreversion
@@ -76,7 +84,7 @@ var
   Code: Integer;
 begin
   if not Exec(ExpandConstant('{tmp}\finder-profile.exe'),
-    ExpandConstant('"{app}" "{userappdata}\Arke"'), '', SW_HIDE, ewWaitUntilTerminated, Code)
+    ExpandConstant('"{app}" "{userappdata}\Arke" {language}'), '', SW_HIDE, ewWaitUntilTerminated, Code)
     or (Code <> 0) then
     RaiseException('Could not migrate Looker settings. Check the user profile and retry.');
 end;

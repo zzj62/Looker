@@ -1,0 +1,6 @@
+﻿Looker はフォルダーとドライブを開き、Win+E に対応し、サインイン時にバックグラウンドで起動します。これらの設定は変更できます。アンインストールすると以前の関連付けが復元されます。
+
+Arke または Arke Finder をお使いの場合は、設定を保持して先にアンインストールしてください。Windows との統合と %APPDATA%\Arke のプロファイルを共有します。
+
+Looker · Arke · AGPL-3.0-only
+https://github.com/zzj62/Looker

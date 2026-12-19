@@ -523,7 +523,7 @@ pub(super) static ROWS: &[Row] = &[
         "settings.language",
         general::language,
     )
-    .words(&["locale", "translation"])
+    .words(&["language", "idioma", "язык", "语言", "言語", "locale", "translation"])
     .holds(plain!(language, |s| label_of(
         &general::language_options(),
         &s.language

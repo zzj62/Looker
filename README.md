@@ -6,9 +6,21 @@
 
 Looker opens folders with **Win + E**. Browse in Details, Icons, Columns or Gallery, switch views for individual folders, and preview files without leaving the keyboard. The interface uses GPUI and Direct3D, without WebView2.
 
+![Looker in dark mode showing a gallery of color studies](docs/gallery.png)
+
+### Language
+
+Looker starts in English by default. Choose **Settings → General → Language** to switch between English, Español, Русский, 简体中文 and 日本語. The change applies immediately and is saved for the next launch. New profiles use the language chosen in setup.
+
+![The five languages in Settings](docs/language.png)
+
+### Details view
+
+![Looker in light mode with folder details, favorites and tags](docs/details.png)
+
 ### Install
 
-Download **Looker-0.14.0-x64-Setup.exe** from [Releases](https://github.com/zzj62/Looker/releases/latest). This build is unsigned. Compare its SHA-256 with the checksum in the release before running it.
+Download **Looker-0.14.1-x64-Setup.exe** from [Releases](https://github.com/zzj62/Looker/releases/latest). This build is unsigned. Compare its SHA-256 with the checksum in the release before running it.
 
 - If you have Arke or Arke Finder, uninstall it first and keep your settings. Both use the same Windows folder handler and the same profile at `%APPDATA%\Arke`. Back up that directory before switching.
 - Setup installs Looker for the current user, enables opening folders and drives, registers Win + E and starts Looker in the background at sign-in. These options can be changed in Settings. Windows still handles its desktop and system dialogs.

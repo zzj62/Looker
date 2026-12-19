@@ -1331,7 +1331,7 @@ impl DisplayPrefs {
             show_thumbnails: settings.show_thumbnails,
             network_thumbnails: settings.network_thumbnails,
             place_names: settings.place_names.clone(),
-            language: crate::settings::Language::System,
+            language: crate::settings::Language::default(),
             show_hidden: settings.show_hidden,
             hidden_rules: arke_core::entry::hidden_rules_version(),
             density: settings.density,

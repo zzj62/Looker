@@ -1,0 +1,6 @@
+﻿Looker 会打开文件夹和驱动器，接管 Win+E，并在登录时于后台启动。你可以在设置中更改这些选项。卸载后将恢复之前的文件夹关联。
+
+如果你使用 Arke 或 Arke Finder，请先卸载并保留设置。Looker 与它们共用 Windows 集成和 %APPDATA%\Arke 配置。
+
+Looker · Arke · AGPL-3.0-only
+https://github.com/zzj62/Looker

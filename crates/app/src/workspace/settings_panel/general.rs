@@ -13,15 +13,10 @@ use crate::assets::Icon;
 use crate::settings::Language;
 use crate::theme;
 
-/// The languages, the system's first, then those of `arke_lang` in its order. Language names are
-/// written in their own language (`Lang::native`), so every locale shows the same ones.
+/// Native names keep the menu readable after switching languages.
 pub(super) fn language_options() -> Vec<(Language, Cow<'static, str>)> {
-    std::iter::once((Language::System, t!("settings.language_system")))
-        .chain(
-            arke_lang::LANGS
-                .iter()
-                .map(|lang| (Language::Is(lang), Cow::Borrowed(lang.native))),
-        )
+    Language::options()
+        .map(|language| (language, Cow::Borrowed(language.0.native)))
         .collect()
 }
 

@@ -34,7 +34,7 @@ fn save(p: &Path, v: &Value) -> Result<()> {
     Ok(result?)
 }
 
-fn migrate(app: &Path, profile: &Path) -> Result<()> {
+fn migrate(app: &Path, profile: &Path, locale: &str) -> Result<()> {
     let data = app.join("data");
     let markers = [app.join("portable"), app.join("portable.txt")];
     let legacy = data.is_dir() || markers.iter().any(|m| m.is_file());
@@ -83,6 +83,16 @@ fn migrate(app: &Path, profile: &Path) -> Result<()> {
             settings[k] = json!(true);
         }
         settings["update_auto"] = json!(false);
+        let language = match locale {
+            "es" | "ru" | "ja" => locale,
+            "zh" => "zh_cn",
+            _ => "en",
+        };
+        settings
+            .as_object_mut()
+            .unwrap()
+            .entry("language")
+            .or_insert(json!(language));
         save(&dest, &settings)?;
         fs::write(installed, b"1")?;
     }
@@ -103,7 +113,11 @@ fn migrate(app: &Path, profile: &Path) -> Result<()> {
 }
 fn main() -> Result<()> {
     let args: Vec<_> = env::args_os().collect();
-    migrate(Path::new(&args[1]), Path::new(&args[2]))
+    migrate(
+        Path::new(&args[1]),
+        Path::new(&args[2]),
+        args.get(3).and_then(|s| s.to_str()).unwrap_or("en"),
+    )
 }
 
 #[test]
@@ -118,12 +132,13 @@ fn upgrade_data_only_then_preserve_user_choice() -> Result<()> {
         app.join("data/folder_views.json"),
         br#"{"version":1,"folders":[{"path":"A","view":"gallery"}]}"#,
     )?;
-    migrate(&app, &profile)?;
+    migrate(&app, &profile, "es")?;
     assert!(!app.join("data").exists());
     assert!(app.join("legacy-data-0/settings.json").is_file());
     let path = profile.join("settings.json");
     let mut s = read(&path)?;
     assert_eq!(s["ui_scale"], 125);
+    assert_eq!(s["language"], "es");
     for k in [
         "keep_running",
         "autostart",
@@ -138,8 +153,29 @@ fn upgrade_data_only_then_preserve_user_choice() -> Result<()> {
     );
     s["win_e_opens_arke"] = json!(false);
     save(&path, &s)?;
-    migrate(&app, &profile)?;
+    migrate(&app, &profile, "es")?;
     assert_eq!(read(&path)?["win_e_opens_arke"], false);
     fs::remove_dir_all(root)?;
+    Ok(())
+}
+
+#[test]
+fn setup_languages_and_updates() -> Result<()> {
+    let dir = env::temp_dir().join(format!("looker-languages-{}", std::process::id()));
+    fs::create_dir(&dir)?;
+    for (locale, expected) in [
+        ("en", "en"),
+        ("es", "es"),
+        ("ru", "ru"),
+        ("zh", "zh_cn"),
+        ("ja", "ja"),
+        ("unknown", "en"),
+    ] {
+        let profile = dir.join(locale);
+        migrate(&dir, &profile, locale)?;
+        migrate(&dir, &profile, "ru")?;
+        assert_eq!(read(&profile.join("settings.json"))?["language"], expected);
+    }
+    fs::remove_dir_all(dir)?;
     Ok(())
 }
